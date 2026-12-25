@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+<meta name="theme-color" content="#145c2e" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Bill Maker" />
+<title>Quick Bill Maker</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<style>
+  :root {
+    --green: #145c2e;
+    --green-dark: #0f4623;
+    --green-border: #4c8c62;
+    --green-soft: #eef7f0;
+    --green-tint: #e4f2e8;
+    --bg: #f3f6f4;
+    --surface: #ffffff;
+    --text: #1c241f;
+    --muted: #5a6860;
+    --border: #d4ddd7;
+    --border-light: #e2e8e4;
+    --danger: #b42318;
+    --danger-bg: #fef3f2;
+    --shadow: 0 2px 10px rgba(20, 92, 46, 0.06);
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.4;
+    min-height: 100vh;
+  }
+
+  body {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+
+  /* App top bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--green);
+    color: #fff;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  }
+  .topbar-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar-badge {
+    font-size: 10px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.18);
+    padding: 2px 7px;
+    border-radius: 99px;
+    letter-spacing: 0.3px;
+  }
+  .topbar-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s;
+  }
+  .icon-btn:active { background: rgba(255, 255, 255, 0.25); }
+  .icon-btn.active {
+    background: #fff;
+    color: var(--green);
+    border-color: #fff;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Customer Details grid */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    gap: 10px;
+  }
+  .field-full {
+    grid-column: 1 / -1;
+  }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(20, 92, 46, 0.14);
+  }
+  input[readonly] {
+    background: var(--green-soft);
+    font-weight: 700;
+    color: var(--green-dark);
+    border-color: #b7d7c1;
+  }
+
+  /* Buttons */
+  .btn {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 14px;
+    min-height: 42px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s, background 0.15s, opacity 0.15s;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--green);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-soft {
+    background: var(--green-soft);
+    color: var(--green);
+    border: 1px solid #b8d8c2;
+  }
+  .btn-outline {
+    background: #fff;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid #f4c6c2;
+  }
+  .btn-sm {
+    min-height: 36px;
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+  .btn-whatsapp {
+    background: #1d8348;
+    color: #fff;
+  }
+
+  /* Quick product chips */
+  .chips-wrap {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    scrollbar-width: thin;
+  }
+  .chip {
+    flex: 0 0 auto;
+    border: 1px solid #c2dac9;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 99px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip:active { background: var(--green-tint); }
+  .chip span {
+    color: var(--muted);
+    font-weight: 500;
+    margin-left: 3px;
+  }
+
+  /* Product entry row */
+  .product-row {
+    border: 1px solid var(--border-light);
+    background: #fafcfa;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 9px;
+    position: relative;
+  }
+  .row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .row-num {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--green);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .row-name-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+  .row-del {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid #f4c6c2;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .row-nums-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr 1fr;
+    gap: 8px;
+    align-items: end;
+  }
+  .row-nums-grid label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .qty-stepper {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .qty-stepper button {
+    width: 30px;
+    min-height: 42px;
+    border: none;
+    background: #f0f5f2;
+    color: var(--green-dark);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .qty-stepper input {
+    border: none;
+    border-radius: 0;
+    min-height: 42px;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 15px;
+    box-shadow: none !important;
+  }
+  .row-amount-val {
+    min-height: 44px;
+    padding: 10px 10px;
+    border: 1px solid #b7d7c1;
+    border-radius: 9px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-weight: 700;
+    font-size: 14.5px;
+    text-align: right;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    white-space: nowrap;
+  }
+
+  .empty-box {
+    text-align: center;
+    padding: 20px 12px;
+    color: var(--muted);
+    font-size: 14px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: #fafcfa;
+  }
+
+  .quick-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  /* Sticky Bottom Action Bar on Form */
+  .sticky-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.07);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+  .sticky-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .live-summary {
+    min-width: 0;
+  }
+  .live-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .live-total {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--green);
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+  }
+
+  /* Final Bill Preview - Exact Approved Simple Format */
+  .bill-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  @media (min-width: 520px) {
+    .bill-actions-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .bill-sheet-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 14px;
+    box-shadow: var(--shadow);
+  }
+  .bill-sheet {
+    background: #ffffff;
+    color: #1f2421;
+    width: fit-content;
+    min-width: 320px;
+    max-width: 100%;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  /* Plain, unboxed Bill To / Bill No header */
+  .bill-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 14px;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  .bill-head-left {
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .bill-head-right {
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .bill-no-line {
+    display: inline-block;
+    min-width: 64px;
+    border-bottom: 1.25px solid #1f2421;
+    padding: 0 4px 1px;
+    text-align: center;
+    font-weight: 500;
+  }
+  .bill-table {
+    border-collapse: collapse;
+    width: auto;
+    min-width: 320px;
+    font-size: 13px;
+  }
+  .bill-table th {
+    background: #145c2e;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 9px 12px;
+    border: 1px solid #d5dcd7;
+    white-space: nowrap;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .bill-table td {
+    padding: 8px 12px;
+    border: 1px solid #e0e5e2;
+    color: #262e29;
+    vertical-align: middle;
+  }
+  .bill-table tbody tr:nth-child(even) td {
+    background: #fbfdfb;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .col-sno { text-align: center; white-space: nowrap; width: 1%; }
+  .col-name { text-align: left; }
+  .col-qty { text-align: center; white-space: nowrap; width: 1%; }
+  .col-amt { text-align: right; white-space: nowrap; width: 1%; font-variant-numeric: tabular-nums; }
+
+  .bill-summary-spacer td {
+    border: none !important;
+    background: transparent !important;
+    padding: 4px 0 0 !important;
+    height: 4px;
+  }
+  .bill-summary-row td {
+    background: #f2faf4 !important;
+    border: 1.4px solid #4c8c62 !important;
+    color: #145c2e !important;
+    font-weight: 700;
+    padding: 9px 12px;
+    white-space: nowrap;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .bill-summary-row td.sum-amt {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* History & Catalog lists */
+  .history-item, .catalog-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    background: #fafcfa;
+  }
+  .history-meta {
+    min-width: 0;
+    flex: 1;
+  }
+  .history-name {
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .history-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .history-amt {
+    font-weight: 800;
+    color: var(--green);
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .history-btns {
+    display: flex;
+    gap: 5px;
+    margin-top: 7px;
+    flex-wrap: wrap;
+  }
+
+  .catalog-add-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 0.9fr auto;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 460px) {
+    .catalog-add-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .catalog-add-grid button {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #1c241f;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 200;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Modal (for confirm or PNG preview fallback inside WebView) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 300;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 14px;
+    max-width: 460px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: auto;
+    padding: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  }
+  .modal h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    color: var(--green);
+  }
+  .modal p {
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .preview-img-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: auto;
+    margin: 10px 0;
+    background: #fff;
+    text-align: center;
+  }
+  .preview-img-box img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .install-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--green-tint);
+    border: 1px solid #b5d6bf;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  .install-banner.show { display: flex; }
+
+  /* Print rules: only exact approved simple bill */
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+    body {
+      background: #fff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .topbar, .sticky-footer, .bill-actions-grid, .no-print, #toast, .modal-backdrop,
+    #view-form, #view-history, #view-catalog {
+      display: none !important;
+    }
+    #view-bill {
+      display: block !important;
+    }
+    .container {
+      max-width: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .bill-sheet-wrap {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    .bill-sheet {
+      margin: 0 !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title">
+    <span>Bill Maker</span>
+    <span class="topbar-badge" id="offlineBadge">OFFLINE READY</span>
+  </div>
+  <nav class="topbar-actions" aria-label="App Navigation">
+    <button type="button" class="icon-btn active" id="navFormBtn" onclick="switchView('form')">New</button>
+    <button type="button" class="icon-btn" id="navHistoryBtn" onclick="switchView('history')">History (<span id="histCount">0</span>)</button>
+    <button type="button" class="icon-btn" id="navCatalogBtn" onclick="switchView('catalog')">Rates</button>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- Install prompt banner when supported by Chrome -->
+  <div class="install-banner no-print" id="installBanner">
+    <span>Install <strong>Bill Maker</strong> on your home screen for one-tap offline use.</span>
+    <button type="button" class="btn btn-primary btn-sm" id="installBtn">Install</button>
+  </div>
+
+  <!-- VIEW 1: ENTRY FORM -->
+  <section id="view-form" class="view active">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Customer &amp; Bill Details</h2>
+        <span class="hint" id="editModeTag"></span>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="billTo">Bill To (Customer Name)</label>
+          <input type="text" id="billTo" placeholder="Enter customer name" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="billNo">Bill No.</label>
+          <input type="text" id="billNo" placeholder="1" inputmode="numeric" />
+        </div>
+        <div class="field field-full">
+          <label for="billAddr">Address / Phone</label>
+          <input type="text" id="billAddr" placeholder="Village / address or mobile number" autocomplete="street-address" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Product Details</h2>
+        <button type="button" class="btn btn-primary btn-sm" onclick="addProductRow(true)">+ Add Product</button>
+      </div>
+
+      <div class="hint" style="margin-bottom:6px;">Quick tap to add saved items (auto-fills rate):</div>
+      <div class="chips-wrap" id="quickChips"></div>
+
+      <div id="productRows"></div>
+
+      <div class="quick-links">
+        <button type="button" class="btn btn-soft btn-sm" onclick="addProductRow(true)">+ Add Another Row</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="loadSampleBill()">Load Sample (9 Items)</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="confirmClearDraft()">Clear Form</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: FINAL BILL PREVIEW -->
+  <section id="view-bill" class="view">
+    <div class="bill-actions-grid no-print">
+      <button type="button" class="btn btn-outline" onclick="switchView('form')">Edit Bill</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print / PDF</button>
+      <button type="button" class="btn btn-soft" onclick="downloadBillPNG()">Save Image</button>
+      <button type="button" class="btn btn-whatsapp" onclick="shareWhatsApp()">WhatsApp</button>
+    </div>
+
+    <div class="bill-sheet-wrap">
+      <div class="bill-sheet" id="billSheet">
+        <div class="bill-head-row">
+          <div class="bill-head-left">
+            <div><strong>Bill To:</strong> <span id="outBillTo"></span></div>
+            <div><strong>Address / Phone:</strong> <span id="outBillAddr"></span></div>
+          </div>
+          <div class="bill-head-right">
+            <strong>Bill No.:</strong> <span class="bill-no-line" id="outBillNo"></span>
+          </div>
+        </div>
+
+        <table class="bill-table">
+          <thead>
+            <tr>
+              <th class="col-sno">S.No.</th>
+              <th class="col-name">Product Name</th>
+              <th class="col-qty">Quantity</th>
+              <th class="col-amt">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="outBillRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="quick-links no-print" style="margin-top:12px; justify-content:center;">
+      <button type="button" class="btn btn-primary" onclick="startNewBill()">+ Start New Bill</button>
+      <button type="button" class="btn btn-outline" onclick="copyBillText()">Copy Text Summary</button>
+    </div>
+  </section>
+
+  <!-- VIEW 3: SAVED BILL HISTORY -->
+  <section id="view-history" class="view">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Saved Bills</h2>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="exportBackup()">Backup JSON</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">Restore</button>
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importBackup(event)" />
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <input type="search" id="historySearch" placeholder="Search by customer name or Bill No..." oninput="renderHistory()" />
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: PRODUCT RATE LIST -->
+  <section id="view-catalog" class="view">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Saved Product Rates</h2>
+        <span class="hint">Used for auto-fill &amp; quick tap</span>
+      </div>
+      <div class="catalog-add-grid">
+        <input type="text" id="catName" placeholder="Product name" />
+        <input type="number" id="catPrice" placeholder="Unit price (₹)" inputmode="decimal" step="any" min="0" />
+        <button type="button" class="btn btn-primary" onclick="addOrUpdateCatalogItem()">Save</button>
+      </div>
+      <div id="catalogList"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Sticky Bottom Total Bar (visible only in Form view) -->
+<div class="sticky-footer no-print" id="stickyFooter">
+  <div class="sticky-inner">
+    <div class="live-summary">
+      <div class="live-meta" id="liveMeta">0 Items &bull; Qty 0</div>
+      <div class="live-total" id="liveTotal">₹0.00</div>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="generateFinalBill()">Final Bill &rarr;</button>
+  </div>
+</div>
+
+<!-- Product autocomplete datalist -->
+<datalist id="productSuggestions"></datalist>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Reusable Modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <h3 id="modalTitle">Notice</h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const KEYS = {
+    draft: 'qbm_draft_v1',
+    history: 'qbm_history_v1',
+    catalog: 'qbm_catalog_v1',
+    lastBillNo: 'qbm_last_bill_no_v1'
+  };
+
+  const DEFAULT_CATALOG = [
+    { name: 'Urea', price: 400 },
+    { name: 'Salfate', price: 1400 },
+    { name: 'Potassh', price: 2150 },
+    { name: 'S.s.p', price: 850 },
+    { name: 'Fipronil', price: 100 },
+    { name: 'Cobra5kg', price: 220 },
+    { name: 'M-45', price: 400 },
+    { name: 'Omite 100ml', price: 280 },
+    { name: 'Mera71', price: 80 }
+  ];
+
+  const SAMPLE_ITEMS = [
+    { name: 'Urea', qty: 5, price: 400 },
+    { name: 'Salfate', qty: 7, price: 1400 },
+    { name: 'Potassh', qty: 2, price: 2150 },
+    { name: 'S.s.p', qty: 3, price: 850 },
+    { name: 'Fipronil', qty: 5, price: 100 },
+    { name: 'Cobra5kg', qty: 1, price: 220 },
+    { name: 'M-45', qty: 1, price: 400 },
+    { name: 'Omite 100ml', qty: 1, price: 280 },
+    { name: 'Mera71', qty: 1, price: 80 }
+  ];
+
+  let catalog = loadJSON(KEYS.catalog, null);
+  if (!Array.isArray(catalog) || catalog.length === 0) {
+    catalog = DEFAULT_CATALOG.slice();
+    saveJSON(KEYS.catalog, catalog);
+  }
+  let history = loadJSON(KEYS.history, []);
+  if (!Array.isArray(history)) history = [];
+
+  let currentView = 'form';
+  let activeBillData = null;
+  let editingBillId = null;
+  let deferredInstallPrompt = null;
+  let rowSeq = 1;
+  let draftRows = [];
+
+  function loadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+  function saveJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  function nextBillNo() {
+    const last = parseInt(localStorage.getItem(KEYS.lastBillNo) || '0', 10);
+    return String((isNaN(last) ? 0 : last) + 1);
+  }
+
+  function formatIN(num) {
+    const n = Number(num) || 0;
+    return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function formatQty(num) {
+    const n = Number(num) || 0;
+    return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(3)));
+  }
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function openModal(title, bodyHtml, actions) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHtml;
+    const act = document.getElementById('modalActions');
+    act.innerHTML = '';
+    actions.forEach(a => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn ' + (a.cls || 'btn-outline');
+      b.textContent = a.label;
+      b.onclick = () => {
+        if (a.close !== false) closeModal();
+        if (a.onClick) a.onClick();
+      };
+      act.appendChild(b);
+    });
+    document.getElementById('modalBackdrop').classList.add('open');
+  }
+  window.closeModal = () => {
+    document.getElementById('modalBackdrop').classList.remove('open');
+  };
+
+  // Init form from draft or blank
+  function initApp() {
+    const draft = loadJSON(KEYS.draft, null);
+    if (draft && Array.isArray(draft.rows)) {
+      document.getElementById('billTo').value = draft.billTo || '';
+      document.getElementById('billAddr').value = draft.billAddr || '';
+      document.getElementById('billNo').value = draft.billNo || nextBillNo();
+      editingBillId = draft.editingBillId || null;
+      draftRows = draft.rows.map(r => ({
+        id: rowSeq++,
+        name: r.name || '',
+        qty: r.qty ?? '',
+        price: r.price ?? ''
+      }));
+    } else {
+      document.getElementById('billNo').value = nextBillNo();
+      draftRows = [{ id: rowSeq++, name: '', qty: '1', price: '' }];
+    }
+
+    ['billTo', 'billAddr', 'billNo'].forEach(id => {
+      document.getElementById(id).addEventListener('input', saveDraft);
+    });
+
+    renderCatalogUI();
+    renderRows();
+    updateLiveTotals();
+    updateHistoryCount();
+    updateEditTag();
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('installBanner').classList.add('show');
+    });
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('installBanner').classList.remove('show');
+    });
+
+    window.addEventListener('online', updateNetworkBadge);
+    window.addEventListener('offline', updateNetworkBadge);
+    updateNetworkBadge();
+  }
+
+  function updateNetworkBadge() {
+    document.getElementById('offlineBadge').textContent = navigator.onLine ? 'OFFLINE READY' : 'OFFLINE';
+  }
+
+  function updateEditTag() {
+    const el = document.getElementById('editModeTag');
+    el.textContent = editingBillId ? 'Editing saved bill' : '';
+  }
+
+  function updateHistoryCount() {
+    document.getElementById('histCount').textContent = String(history.length);
+  }
+
+  function saveDraft() {
+    saveJSON(KEYS.draft, {
+      billTo: document.getElementById('billTo').value,
+      billAddr: document.getElementById('billAddr').value,
+      billNo: document.getElementById('billNo').value,
+      editingBillId,
+      rows: draftRows.map(r => ({ name: r.name, qty: r.qty, price: r.price }))
+    });
+  }
+
+  // Navigation
+  window.switchView = function(view) {
+    currentView = view;
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+
+    document.getElementById('navFormBtn').classList.toggle('active', view === 'form');
+    document.getElementById('navHistoryBtn').classList.toggle('active', view === 'history');
+    document.getElementById('navCatalogBtn').classList.toggle('active', view === 'catalog');
+
+    document.getElementById('stickyFooter').style.display = (view === 'form') ? 'block' : 'none';
+    document.body.style.paddingBottom = (view === 'form')
+      ? 'calc(92px + env(safe-area-inset-bottom))'
+      : 'calc(24px + env(safe-area-inset-bottom))';
+
+    if (view === 'history') renderHistory();
+    if (view === 'catalog') renderCatalogUI();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  // Catalog UI + Quick Tap Chips
+  function renderCatalogUI() {
+    const datalist = document.getElementById('productSuggestions');
+    datalist.innerHTML = catalog.map(item =>
+      `<option value="${escHtml(item.name)}">₹${formatIN(item.price)}</option>`
+    ).join('');
+
+    const chips = document.getElementById('quickChips');
+    chips.innerHTML = catalog.map((item, idx) =>
+      `<button type="button" class="chip" onclick="quickAddItem(${idx})">+ ${escHtml(item.name)}<span>₹${formatQty(item.price)}</span></button>`
+    ).join('');
+
+    const list = document.getElementById('catalogList');
+    if (catalog.length === 0) {
+      list.innerHTML = '<div class="empty-box">No saved products yet. Add your commonly sold items above.</div>';
+      return;
+    }
+    list.innerHTML = catalog.map((item, idx) => `
+      <div class="catalog-item">
+        <div class="history-meta">
+          <div class="history-name">${escHtml(item.name)}</div>
+          <div class="history-sub">Unit rate: ₹${formatIN(item.price)}</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="editCatalogItem(${idx})">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteCatalogItem(${idx})">Del</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.quickAddItem = function(idx) {
+    const item = catalog[idx];
+    if (!item) return;
+    // Reuse last blank row if empty
+    const blank = draftRows.find(r => !String(r.name).trim() && (!r.price || Number(r.price) === 0));
+    if (blank) {
+      blank.name = item.name;
+      blank.qty = blank.qty && Number(blank.qty) > 0 ? blank.qty : '1';
+      blank.price = String(item.price);
+    } else {
+      draftRows.push({ id: rowSeq++, name: item.name, qty: '1', price: String(item.price) });
+    }
+    renderRows();
+    updateLiveTotals();
+    saveDraft();
+    toast(`Added ${item.name} (₹${formatQty(item.price)})`);
+  };
+
+  window.addOrUpdateCatalogItem = function() {
+    const nameEl = document.getElementById('catName');
+    const priceEl = document.getElementById('catPrice');
+    const name = nameEl.value.trim();
+    const price = parseFloat(priceEl.value);
+    if (!name) { toast('Enter product name'); nameEl.focus(); return; }
+    if (isNaN(price) || price < 0) { toast('Enter a valid price'); priceEl.focus(); return; }
+    const existing = catalog.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
+    if (existing >= 0) {
+      catalog[existing].name = name;
+      catalog[existing].price = price;
+    } else {
+      catalog.push({ name, price });
+    }
+    saveJSON(KEYS.catalog, catalog);
+    nameEl.value = '';
+    priceEl.value = '';
+    renderCatalogUI();
+    toast('Saved rate');
+  };
+
+  window.editCatalogItem = function(idx) {
+    const item = catalog[idx];
+    if (!item) return;
+    document.getElementById('catName').value = item.name;
+    document.getElementById('catPrice').value = item.price;
+    document.getElementById('catPrice').focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.deleteCatalogItem = function(idx) {
+    catalog.splice(idx, 1);
+    saveJSON(KEYS.catalog, catalog);
+    renderCatalogUI();
+    toast('Removed item');
+  };
+
+  // Product Rows
+  function renderRows(focusRowId = null) {
+    const wrap = document.getElementById('productRows');
+    if (draftRows.length === 0) {
+      wrap.innerHTML = '<div class="empty-box">No products yet. Tap <strong>+ Add Product</strong> or a quick chip above.</div>';
+      return;
+    }
+    wrap.innerHTML = draftRows.map((row, i) => {
+      const q = parseFloat(row.qty) || 0;
+      const p = parseFloat(row.price) || 0;
+      const amt = q * p;
+      return `
+        <div class="product-row" data-id="${row.id}">
+          <div class="row-top">
+            <div class="row-num">${i + 1}</div>
+            <div class="row-name-wrap">
+              <input type="text" list="productSuggestions" placeholder="Product name"
+                value="${escHtml(row.name)}"
+                id="rname-${row.id}"
+                oninput="onNameInput(${row.id}, this.value)"
+                onkeydown="onNameKeydown(event, ${row.id})" />
+            </div>
+            <button type="button" class="row-del" title="Remove row" onclick="removeRow(${row.id})">&times;</button>
+          </div>
+          <div class="row-nums-grid">
+            <div>
+              <label for="rqty-${row.id}">Quantity</label>
+              <div class="qty-stepper">
+                <button type="button" onclick="stepQty(${row.id}, -1)" aria-label="Decrease quantity">&minus;</button>
+                <input type="number" id="rqty-${row.id}" inputmode="decimal" step="any" min="0" placeholder="0"
+                  value="${escHtml(row.qty)}"
+                  oninput="onQtyInput(${row.id}, this.value)" />
+                <button type="button" onclick="stepQty(${row.id}, 1)" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
+            <div>
+              <label for="rprice-${row.id}">Unit Price (₹)</label>
+              <input type="number" id="rprice-${row.id}" inputmode="decimal" step="any" min="0" placeholder="0"
+                value="${escHtml(row.price)}"
+                oninput="onPriceInput(${row.id}, this.value)"
+                onkeydown="onPriceKeydown(event, ${row.id})" />
+            </div>
+            <div>
+              <label>Amount</label>
+              <div class="row-amount-val" id="ramt-${row.id}">${formatIN(amt)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (focusRowId) {
+      const el = document.getElementById('rname-' + focusRowId);
+      if (el) el.focus();
+    }
+  }
+
+  window.addProductRow = function(focus = false) {
+    const newRow = { id: rowSeq++, name: '', qty: '1', price: '' };
+    draftRows.push(newRow);
+    renderRows(focus ? newRow.id : null);
+    updateLiveTotals();
+    saveDraft();
+  };
+
+  window.removeRow = function(id) {
+    draftRows = draftRows.filter(r => r.id !== id);
+    renderRows();
+    updateLiveTotals();
+    saveDraft();
+  };
+
+  window.onNameInput = function(id, val) {
+    const row = draftRows.find(r => r.id === id);
+    if (!row) return;
+    row.name = val;
+    // Auto-fill unit price on exact catalog match if empty
+    const match = catalog.find(c => c.name.toLowerCase() === val.trim().toLowerCase());
+    if (match && (row.price === '' || row.price === null)) {
+      row.price = String(match.price);
+      const priceInput = document.getElementById('rprice-' + id);
+      if (priceInput) priceInput.value = row.price;
+    }
+    updateRowAmount(row);
+    updateLiveTotals();
+    saveDraft();
+  };
+
+  window.onQtyInput = function(id, val) {
+    const row = draftRows.find(r => r.id === id);
+    if (!row) return;
+    row.qty = val;
+    updateRowAmount(row);
+    updateLiveTotals();
+    saveDraft();
+  };
+
+  window.onPriceInput = function(id, val) {
+    const row = draftRows.find(r => r.id === id);
+    if (!row) return;
+    row.price = val;
+    updateRowAmount(row);
+    updateLiveTotals();
+    saveDraft();
+  };
+
+  window.stepQty = function(id, delta) {
+    const row = draftRows.find(r => r.id === id);
+    if (!row) return;
+    let cur = parseFloat(row.qty) || 0;
+    cur = Math.max(0, parseFloat((cur + delta).toFixed(3)));
+    row.qty = String(cur);
+    const input = document.getElementById('rqty-' + id);
+    if (input) input.value = row.qty;
+    updateRowAmount(row);
+    updateLiveTotals();
+    saveDraft();
+  };
+
+  window.onNameKeydown = function(e, id) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const q = document.getElementById('rqty-' + id);
+      if (q) { q.focus(); q.select(); }
+    }
+  };
+  window.onPriceKeydown = function(e, id) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addProductRow(true);
+    }
+  };
+
+  function updateRowAmount(row) {
+    const el = document.getElementById('ramt-' + row.id);
+    if (!el) return;
+    const amt = (parseFloat(row.qty) || 0) * (parseFloat(row.price) || 0);
+    el.textContent = formatIN(amt);
+  }
+
+  function computeSummary(rows) {
+    let validItems = 0;
+    let totalQty = 0;
+    let grandTotal = 0;
+    const items = [];
+    rows.forEach(r => {
+      const name = String(r.name || '').trim();
+      const qty = parseFloat(r.qty) || 0;
+      const price = parseFloat(r.price) || 0;
+      if (!name && qty === 0 && price === 0) return;
+      const amount = qty * price;
+      validItems++;
+      totalQty += qty;
+      grandTotal += amount;
+      items.push({ name: name || 'Item', qty, price, amount });
+    });
+    return { items, validItems, totalQty, grandTotal };
+  }
+
+  function updateLiveTotals() {
+    const s = computeSummary(draftRows);
+    document.getElementById('liveMeta').textContent =
+      `${s.validItems} Item${s.validItems === 1 ? '' : 's'} \u2022 Qty ${formatQty(s.totalQty)}`;
+    document.getElementById('liveTotal').textContent = '\u20B9' + formatIN(s.grandTotal);
+  }
+
+  window.loadSampleBill = function() {
+    draftRows = SAMPLE_ITEMS.map(it => ({
+      id: rowSeq++,
+      name: it.name,
+      qty: String(it.qty),
+      price: String(it.price)
+    }));
+    renderRows();
+    updateLiveTotals();
+    saveDraft();
+    toast('Loaded 9 sample items');
+  };
+
+  window.confirmClearDraft = function() {
+    openModal('Clear current bill?', '<p>This removes the entered items from the form. Saved bills in History stay safe.</p>', [
+      { label: 'Cancel', cls: 'btn-outline' },
+      { label: 'Clear', cls: 'btn-danger', onClick: () => {
+        editingBillId = null;
+        document.getElementById('billTo').value = '';
+        document.getElementById('billAddr').value = '';
+        document.getElementById('billNo').value = nextBillNo();
+        draftRows = [{ id: rowSeq++, name: '', qty: '1', price: '' }];
+        renderRows();
+        updateLiveTotals();
+        updateEditTag();
+        saveDraft();
+        toast('Form cleared');
+      }}
+    ]);
+  };
+
+  // Remember new products & rates automatically
+  function learnCatalog(items) {
+    let changed = false;
+    items.forEach(it => {
+      if (!it.name || it.name === 'Item' || it.price <= 0) return;
+      const idx = catalog.findIndex(c => c.name.toLowerCase() === it.name.toLowerCase());
+      if (idx >= 0) {
+        if (catalog[idx].price !== it.price) {
+          catalog[idx].price = it.price;
+          changed = true;
+        }
+      } else {
+        catalog.push({ name: it.name, price: it.price });
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveJSON(KEYS.catalog, catalog);
+      renderCatalogUI();
+    }
+  }
+
+  // Generate Final Bill
+  window.generateFinalBill = function() {
+    const s = computeSummary(draftRows);
+    if (s.items.length === 0) {
+      toast('Add at least one product first');
+      return;
+    }
+    const billTo = document.getElementById('billTo').value.trim();
+    const billAddr = document.getElementById('billAddr').value.trim();
+    const billNo = document.getElementById('billNo').value.trim() || nextBillNo();
+    document.getElementById('billNo').value = billNo;
+
+    const billRecord = {
+      id: editingBillId || ('b_' + Date.now()),
+      createdAt: Date.now(),
+      billTo,
+      billAddr,
+      billNo,
+      items: s.items,
+      totalItems: s.validItems,
+      totalQty: s.totalQty,
+      grandTotal: s.grandTotal
+    };
+
+    // Upsert in history
+    const existIdx = history.findIndex(h => h.id === billRecord.id);
+    if (existIdx >= 0) {
+      history[existIdx] = billRecord;
+    } else {
+      history.unshift(billRecord);
+      const numericNo = parseInt(billNo, 10);
+      if (!isNaN(numericNo)) {
+        const prev = parseInt(localStorage.getItem(KEYS.lastBillNo) || '0', 10);
+        if (numericNo > prev) localStorage.setItem(KEYS.lastBillNo, String(numericNo));
+      }
+    }
+    if (history.length > 300) history = history.slice(0, 300);
+    saveJSON(KEYS.history, history);
+    editingBillId = billRecord.id;
+    updateHistoryCount();
+    updateEditTag();
+    saveDraft();
+    learnCatalog(s.items);
+
+    activeBillData = billRecord;
+    renderFinalBillDOM(billRecord);
+    switchView('bill');
+  };
+
+  function renderFinalBillDOM(bill) {
+    document.getElementById('outBillTo').textContent = bill.billTo || '';
+    document.getElementById('outBillAddr').textContent = bill.billAddr || '';
+    document.getElementById('outBillNo').textContent = bill.billNo || '';
+
+    const tbody = document.getElementById('outBillRows');
+    const itemRowsHtml = bill.items.map((it, idx) => `
+      <tr>
+        <td class="col-sno">${idx + 1}</td>
+        <td class="col-name">${escHtml(it.name)}</td>
+        <td class="col-qty">${formatQty(it.qty)}</td>
+        <td class="col-amt">${formatIN(it.amount)}</td>
+      </tr>
+    `).join('');
+
+    const summaryHtml = `
+      <tr class="bill-summary-spacer"><td colspan="4"></td></tr>
+      <tr class="bill-summary-row">
+        <td colspan="2">Total Items: ${bill.totalItems} (Total Qty: ${formatQty(bill.totalQty)})</td>
+        <td style="text-align:center;">Grand Total</td>
+        <td class="sum-amt">${formatIN(bill.grandTotal)}</td>
+      </tr>
+    `;
+    tbody.innerHTML = itemRowsHtml + summaryHtml;
+  }
+
+  window.startNewBill = function() {
+    editingBillId = null;
+    document.getElementById('billTo').value = '';
+    document.getElementById('billAddr').value = '';
+    document.getElementById('billNo').value = nextBillNo();
+    draftRows = [{ id: rowSeq++, name: '', qty: '1', price: '' }];
+    renderRows();
+    updateLiveTotals();
+    updateEditTag();
+    saveDraft();
+    switchView('form');
+  };
+
+  // History
+  window.renderHistory = function() {
+    const q = (document.getElementById('historySearch').value || '').trim().toLowerCase();
+    const list = document.getElementById('historyList');
+    const filtered = history.filter(h =>
+      !q ||
+      (h.billTo || '').toLowerCase().includes(q) ||
+      (h.billNo || '').toLowerCase().includes(q) ||
+      (h.billAddr || '').toLowerCase().includes(q)
+    );
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty-box">${history.length === 0 ? 'No saved bills yet. Generate your first bill and it will appear here automatically.' : 'No matching bills found.'}</div>`;
+      return;
+    }
+    list.innerHTML = filtered.map(h => {
+      const dt = new Date(h.createdAt).toLocaleString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+      return `
+        <div class="history-item" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
+            <div class="history-meta">
+              <div class="history-name">Bill #${escHtml(h.billNo)} &mdash; ${escHtml(h.billTo || 'Customer')}</div>
+              <div class="history-sub">${dt} &bull; ${h.totalItems} items (Qty ${formatQty(h.totalQty)})${h.billAddr ? ' &bull; ' + escHtml(h.billAddr) : ''}</div>
+            </div>
+            <div class="history-amt">\u20B9${formatIN(h.grandTotal)}</div>
+          </div>
+          <div class="history-btns">
+            <button type="button" class="btn btn-primary btn-sm" onclick="viewSavedBill('${h.id}')">Open</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="editSavedBill('${h.id}')">Edit</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="duplicateSavedBill('${h.id}')">Duplicate</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteSavedBill('${h.id}')">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  window.viewSavedBill = function(id) {
+    const bill = history.find(h => h.id === id);
+    if (!bill) return;
+    activeBillData = bill;
+    renderFinalBillDOM(bill);
+    switchView('bill');
+  };
+
+  window.editSavedBill = function(id) {
+    const bill = history.find(h => h.id === id);
+    if (!bill) return;
+    editingBillId = bill.id;
+    document.getElementById('billTo').value = bill.billTo || '';
+    document.getElementById('billAddr').value = bill.billAddr || '';
+    document.getElementById('billNo').value = bill.billNo || '';
+    draftRows = bill.items.map(it => ({
+      id: rowSeq++,
+      name: it.name,
+      qty: String(it.qty),
+      price: String(it.price)
+    }));
+    renderRows();
+    updateLiveTotals();
+    updateEditTag();
+    saveDraft();
+    switchView('form');
+  };
+
+  window.duplicateSavedBill = function(id) {
+    const bill = history.find(h => h.id === id);
+    if (!bill) return;
+    editingBillId = null;
+    document.getElementById('billTo').value = bill.billTo || '';
+    document.getElementById('billAddr').value = bill.billAddr || '';
+    document.getElementById('billNo').value = nextBillNo();
+    draftRows = bill.items.map(it => ({
+      id: rowSeq++,
+      name: it.name,
+      qty: String(it.qty),
+      price: String(it.price)
+    }));
+    renderRows();
+    updateLiveTotals();
+    updateEditTag();
+    saveDraft();
+    switchView('form');
+    toast('Copied into a new bill');
+  };
+
+  window.deleteSavedBill = function(id) {
+    openModal('Delete saved bill?', '<p>This bill will be removed from History permanently.</p>', [
+      { label: 'Cancel', cls: 'btn-outline' },
+      { label: 'Delete', cls: 'btn-danger', onClick: () => {
+        history = history.filter(h => h.id !== id);
+        saveJSON(KEYS.history, history);
+        updateHistoryCount();
+        renderHistory();
+        toast('Deleted');
+      }}
+    ]);
+  };
+
+  // Backup / Restore
+  window.exportBackup = function() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      lastBillNo: localStorage.getItem(KEYS.lastBillNo) || '0',
+      catalog,
+      history
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bill-maker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Backup exported');
+  };
+
+  window.importBackup = function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (Array.isArray(data.catalog)) {
+          catalog = data.catalog;
+          saveJSON(KEYS.catalog, catalog);
+        }
+        if (Array.isArray(data.history)) {
+          history = data.history;
+          saveJSON(KEYS.history, history);
+        }
+        if (data.lastBillNo) {
+          localStorage.setItem(KEYS.lastBillNo, String(data.lastBillNo));
+        }
+        updateHistoryCount();
+        renderHistory();
+        renderCatalogUI();
+        toast('Backup restored');
+      } catch {
+        toast('Invalid backup file');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  };
+
+  // Text summary / WhatsApp
+  function buildBillText(bill) {
+    const lines = [];
+    lines.push(`Bill No.: ${bill.billNo || '-'}`);
+    if (bill.billTo) lines.push(`Bill To: ${bill.billTo}`);
+    if (bill.billAddr) lines.push(`Address / Phone: ${bill.billAddr}`);
+    lines.push('');
+    bill.items.forEach((it, idx) => {
+      lines.push(`${idx + 1}. ${it.name} | Qty: ${formatQty(it.qty)} | ${formatIN(it.amount)}`);
+    });
+    lines.push('');
+    lines.push(`Total Items: ${bill.totalItems} (Total Qty: ${formatQty(bill.totalQty)})`);
+    lines.push(`Grand Total: ₹${formatIN(bill.grandTotal)}`);
+    return lines.join('\n');
+  }
+
+  window.copyBillText = async function() {
+    if (!activeBillData) return;
+    const text = buildBillText(activeBillData);
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Bill summary copied');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('Bill summary copied');
+    }
+  };
+
+  window.shareWhatsApp = function() {
+    if (!activeBillData) return;
+    const text = buildBillText(activeBillData);
+    const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+    window.open(url, '_blank', 'noopener');
+  };
+
+  // Pure offline HTML5 Canvas PNG renderer (NO external libraries / works inside APK WebView)
+  function renderBillCanvas(bill) {
+    const dpr = 3;
+    const padX = 22;
+    const padTop = 20;
+    const padBottom = 20;
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+
+    const measureCanvas = document.createElement('canvas');
+    const mctx = measureCanvas.getContext('2d');
+
+    const fontReg = `14px ${fontFamily}`;
+    const fontBold = `700 14px ${fontFamily}`;
+    const fontHead = `700 14px ${fontFamily}`;
+
+    mctx.font = fontHead;
+    let wSno = mctx.measureText('S.No.').width + 24;
+    let wName = mctx.measureText('Product Name').width + 28;
+    let wQty = mctx.measureText('Quantity').width + 26;
+    let wAmt = mctx.measureText('Amount').width + 28;
+
+    mctx.font = fontReg;
+    bill.items.forEach((it, idx) => {
+      wSno = Math.max(wSno, mctx.measureText(String(idx + 1)).width + 24);
+      wName = Math.max(wName, mctx.measureText(it.name).width + 28);
+      wQty = Math.max(wQty, mctx.measureText(formatQty(it.qty)).width + 26);
+      wAmt = Math.max(wAmt, mctx.measureText(formatIN(it.amount)).width + 28);
+    });
+
+    const sumLeftText = `Total Items: ${bill.totalItems} (Total Qty: ${formatQty(bill.totalQty)})`;
+    const sumMidText = 'Grand Total';
+    const sumAmtText = formatIN(bill.grandTotal);
+
+    mctx.font = fontBold;
+    const wSumLeft = mctx.measureText(sumLeftText).width + 26;
+    const wSumMid = mctx.measureText(sumMidText).width + 24;
+    const wSumAmt = mctx.measureText(sumAmtText).width + 28;
+
+    if (wSno + wName < wSumLeft) {
+      wName += (wSumLeft - (wSno + wName));
+    }
+    wQty = Math.max(wQty, wSumMid);
+    wAmt = Math.max(wAmt, wSumAmt);
+
+    // Ensure enough room for header line
+    mctx.font = fontBold;
+    const l1Label = 'Bill To: ';
+    const l2Label = 'Address / Phone: ';
+    const billNoLabel = 'Bill No.: ';
+    const billNoText = bill.billNo || '';
+    const line1W = mctx.measureText(l1Label).width + (() => { mctx.font = fontReg; return mctx.measureText(bill.billTo || '').width; })();
+    mctx.font = fontBold;
+    const line2W = mctx.measureText(l2Label).width + (() => { mctx.font = fontReg; return mctx.measureText(bill.billAddr || '').width; })();
+    mctx.font = fontBold;
+    const bnW = mctx.measureText(billNoLabel).width + Math.max(66, (() => { mctx.font = fontReg; return mctx.measureText(billNoText).width + 16; })());
+
+    let tableW = Math.ceil(wSno + wName + wQty + wAmt);
+    const minHeaderW = Math.ceil(Math.max(line1W + bnW + 28, line2W + 10));
+    if (tableW < minHeaderW) {
+      wName += (minHeaderW - tableW);
+      tableW = Math.ceil(wSno + wName + wQty + wAmt);
+    }
+
+    const headerRowH = 42;
+    const rowH = 34;
+    const gapBeforeSum = 8;
+    const sumH = 40;
+    const topInfoH = 54;
+
+    const totalW = tableW + padX * 2;
+    const totalH = padTop + topInfoH + headerRowH + bill.items.length * rowH + gapBeforeSum + sumH + padBottom;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = totalW * dpr;
+    canvas.height = totalH * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    // Background white
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, totalW, totalH);
+
+    // Top plain unboxed text
+    ctx.textBaseline = 'middle';
+    const y1 = padTop + 11;
+    const y2 = padTop + 34;
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1c241f';
+    ctx.font = fontBold;
+    ctx.fillText(l1Label, padX, y1);
+    const l1lw = ctx.measureText(l1Label).width;
+    ctx.font = fontReg;
+    ctx.fillText(bill.billTo || '', padX + l1lw, y1);
+
+    ctx.font = fontBold;
+    ctx.fillText(l2Label, padX, y2);
+    const l2lw = ctx.measureText(l2Label).width;
+    ctx.font = fontReg;
+    ctx.fillText(bill.billAddr || '', padX + l2lw, y2);
+
+    // Right upper corner Bill No.
+    const lineW = Math.max(66, (() => { ctx.font = fontReg; return ctx.measureText(billNoText).width + 14; })());
+    const rightX = padX + tableW;
+    const lineStartX = rightX - lineW;
+    ctx.font = fontBold;
+    ctx.textAlign = 'right';
+    ctx.fillText(billNoLabel, lineStartX - 2, y1);
+
+    ctx.strokeStyle = '#1c241f';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(lineStartX, y1 + 8);
+    ctx.lineTo(rightX, y1 + 8);
+    ctx.stroke();
+
+    if (billNoText) {
+      ctx.font = fontReg;
+      ctx.textAlign = 'center';
+      ctx.fillText(billNoText, lineStartX + lineW / 2, y1);
+    }
+
+    // Table coordinates
+    const x0 = padX;
+    const x1 = x0 + wSno;
+    const x2 = x1 + wName;
+    const x3 = x2 + wQty;
+    const x4 = x0 + tableW;
+    const ty = padTop + topInfoH;
+
+    // Header row
+    ctx.fillStyle = '#145c2e';
+    ctx.fillRect(x0, ty, tableW, headerRowH);
+    ctx.strokeStyle = '#d5dcd7';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + 0.5, ty + 0.5, tableW - 1, headerRowH);
+    [x1, x2, x3].forEach(x => {
+      ctx.beginPath(); ctx.moveTo(x + 0.5, ty); ctx.lineTo(x + 0.5, ty + headerRowH); ctx.stroke();
+    });
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = fontHead;
+    ctx.textAlign = 'center';
+    ctx.fillText('S.No.', (x0 + x1) / 2, ty + headerRowH / 2);
+    ctx.textAlign = 'left';
+    ctx.fillText('Product Name', x1 + 12, ty + headerRowH / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText('Quantity', (x2 + x3) / 2, ty + headerRowH / 2);
+    ctx.textAlign = 'right';
+    ctx.fillText('Amount', x4 - 12, ty + headerRowH / 2);
+
+    // Body rows
+    bill.items.forEach((it, idx) => {
+      const ry = ty + headerRowH + idx * rowH;
+      ctx.fillStyle = (idx % 2 === 1) ? '#fbfdfb' : '#ffffff';
+      ctx.fillRect(x0, ry, tableW, rowH);
+
+      ctx.strokeStyle = '#e0e5e2';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x0 + 0.5, ry + 0.5, tableW - 1, rowH);
+      [x1, x2, x3].forEach(x => {
+        ctx.beginPath(); ctx.moveTo(x + 0.5, ry); ctx.lineTo(x + 0.5, ry + rowH); ctx.stroke();
+      });
+
+      ctx.fillStyle = '#262e29';
+      ctx.font = fontReg;
+      ctx.textAlign = 'center';
+      ctx.fillText(String(idx + 1), (x0 + x1) / 2, ry + rowH / 2);
+      ctx.textAlign = 'left';
+      ctx.fillText(it.name, x1 + 12, ry + rowH / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText(formatQty(it.qty), (x2 + x3) / 2, ry + rowH / 2);
+      ctx.textAlign = 'right';
+      ctx.fillText(formatIN(it.amount), x4 - 12, ry + rowH / 2);
+    });
+
+    // Summary bar
+    const sy = ty + headerRowH + bill.items.length * rowH + gapBeforeSum;
+    ctx.fillStyle = '#f2faf4';
+    ctx.fillRect(x0, sy, tableW, sumH);
+
+    ctx.strokeStyle = '#4c8c62';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x0 + 0.7, sy + 0.7, tableW - 1.4, sumH - 1.4);
+    [x2, x3].forEach(x => {
+      ctx.beginPath(); ctx.moveTo(x + 0.5, sy); ctx.lineTo(x + 0.5, sy + sumH); ctx.stroke();
+    });
+
+    ctx.fillStyle = '#145c2e';
+    ctx.font = fontBold;
+    ctx.textAlign = 'center';
+    ctx.fillText(sumLeftText, (x0 + x2) / 2, sy + sumH / 2);
+    ctx.fillText(sumMidText, (x2 + x3) / 2, sy + sumH / 2);
+    ctx.textAlign = 'right';
+    ctx.fillText(sumAmtText, x4 - 12, sy + sumH / 2);
+
+    return canvas;
+  }
+
+  window.downloadBillPNG = async function() {
+    if (!activeBillData) return;
+    const canvas = renderBillCanvas(activeBillData);
+    const safeNo = (activeBillData.billNo || 'bill').replace(/[^a-zA-Z0-9_-]/g, '');
+    const fileName = `bill-${safeNo || 'receipt'}.png`;
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) { toast('Could not create image'); return; }
+      const file = new File([blob], fileName, { type: 'image/png' });
+
+      // Prefer native share sheet on mobile when supported (works cleanly on Android)
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: `Bill #${activeBillData.billNo}` });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      // Also offer preview modal so WebView users can long-press save if download is blocked
+      const dataUrl = canvas.toDataURL('image/png');
+      openModal('Bill Image Ready', `
+        <p style="margin-bottom:8px;">Downloaded as <strong>${escHtml(fileName)}</strong>. On Android WebView, you can also long-press the image below to save or share.</p>
+        <div class="preview-img-box"><img src="${dataUrl}" alt="Bill preview" /></div>
+      `, [
+        { label: 'Close', cls: 'btn-primary' }
+      ]);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }, 'image/png');
+  };
+
+  initApp();
+})();
+</script>
+</body>
+</html>
