@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quick-bill-maker-v1';
+const CACHE_NAME = 'quick-bill-maker-v2';
 const ASSETS = [
   './',
   './index.html',
