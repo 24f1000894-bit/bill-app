@@ -145,7 +145,7 @@
   /* Customer Details grid */
   .field-grid {
     display: grid;
-    grid-template-columns: 1fr 110px;
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
   .field-full {
@@ -161,6 +161,7 @@
   input[type="text"],
   input[type="number"],
   input[type="search"],
+  input[type="date"],
   textarea {
     width: 100%;
     min-height: 44px;
@@ -177,6 +178,11 @@
     outline: none;
     border-color: var(--green);
     box-shadow: 0 0 0 3px rgba(20, 92, 46, 0.14);
+  }
+  input[type="date"] {
+    min-width: 0;
+    -webkit-appearance: none;
+    appearance: none;
   }
   input[readonly] {
     background: var(--green-soft);
@@ -764,7 +770,7 @@
         <span class="hint" id="editModeTag"></span>
       </div>
       <div class="field-grid">
-        <div class="field">
+        <div class="field field-full">
           <label for="billTo">Bill To (Customer Name)</label>
           <input type="text" id="billTo" placeholder="Enter customer name" autocomplete="name" />
         </div>
@@ -772,14 +778,23 @@
           <label for="billNo">Bill No.</label>
           <input type="text" id="billNo" placeholder="1" inputmode="numeric" />
         </div>
+        <div class="field">
+          <label for="billDate">Bill Date</label>
+          <input type="date" id="billDate" />
+        </div>
         <div class="field field-full">
           <label for="billAddr">Address / Phone</label>
           <input type="text" id="billAddr" placeholder="Village / address or mobile number" autocomplete="street-address" />
         </div>
-        <div class="field field-full">
-          <label for="prevDues">Previous Dues (₹) <span class="hint">(optional — leave blank or 0 if none)</span></label>
+        <div class="field">
+          <label for="prevDues">Previous Dues (₹)</label>
           <input type="number" id="prevDues" placeholder="0" inputmode="decimal" step="any" min="0" />
         </div>
+        <div class="field">
+          <label for="prevDuesDate">Prev. Dues Bill Date</label>
+          <input type="date" id="prevDuesDate" />
+        </div>
+        <div class="hint field-full" style="margin-top:-4px;">Previous Dues &amp; its bill date are optional (leave blank or 0 if none).</div>
       </div>
     </div>
 
@@ -819,7 +834,8 @@
             <div><strong>Address / Phone:</strong> <span id="outBillAddr"></span></div>
           </div>
           <div class="bill-head-right">
-            <strong>Bill No.:</strong> <span class="bill-no-line" id="outBillNo"></span>
+            <div><strong>Bill No.:</strong> <span class="bill-no-line" id="outBillNo"></span></div>
+            <div id="outBillDateWrap"><strong>Date:</strong> <span id="outBillDate"></span></div>
           </div>
         </div>
 
@@ -855,7 +871,7 @@
         </div>
       </div>
       <div style="margin-bottom:10px;">
-        <input type="search" id="historySearch" placeholder="Search by customer name or Bill No..." oninput="renderHistory()" />
+        <input type="search" id="historySearch" placeholder="Search by customer, Bill No., or date..." oninput="renderHistory()" />
       </div>
       <div id="historyList"></div>
     </div>
@@ -975,6 +991,34 @@
     const n = Number(num) || 0;
     return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(3)));
   }
+  function toLocalISO(dateObj) {
+    const d = (dateObj instanceof Date && !isNaN(dateObj)) ? dateObj : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function todayISO() {
+    return toLocalISO(new Date());
+  }
+  function formatDateIN(isoDate) {
+    if (!isoDate || typeof isoDate !== 'string') return '';
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  function getBillDateISO(bill) {
+    if (bill && bill.billDate) return bill.billDate;
+    if (bill && bill.createdAt) return toLocalISO(new Date(bill.createdAt));
+    return '';
+  }
+  function getBillDateDisplay(bill) {
+    return formatDateIN(getBillDateISO(bill));
+  }
+  function getPrevDuesLabel(bill) {
+    const d = (bill && bill.previousDuesDate) ? formatDateIN(bill.previousDuesDate) : '';
+    return d ? `Previous Dues (${d})` : 'Previous Dues';
+  }
   function escHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -1022,7 +1066,9 @@
       document.getElementById('billTo').value = draft.billTo || '';
       document.getElementById('billAddr').value = draft.billAddr || '';
       document.getElementById('billNo').value = draft.billNo || nextBillNo();
+      document.getElementById('billDate').value = draft.billDate || todayISO();
       document.getElementById('prevDues').value = draft.prevDues ?? '';
+      document.getElementById('prevDuesDate').value = draft.prevDuesDate || '';
       editingBillId = draft.editingBillId || null;
       draftRows = draft.rows.map(r => ({
         id: rowSeq++,
@@ -1032,14 +1078,19 @@
       }));
     } else {
       document.getElementById('billNo').value = nextBillNo();
+      document.getElementById('billDate').value = todayISO();
+      document.getElementById('prevDuesDate').value = '';
       draftRows = [{ id: rowSeq++, name: '', qty: '1', price: '' }];
     }
 
-    ['billTo', 'billAddr', 'billNo', 'prevDues'].forEach(id => {
-      document.getElementById(id).addEventListener('input', () => {
+    ['billTo', 'billAddr', 'billNo', 'billDate', 'prevDues', 'prevDuesDate'].forEach(id => {
+      const el = document.getElementById(id);
+      const handler = () => {
         updateLiveTotals();
         saveDraft();
-      });
+      };
+      el.addEventListener('input', handler);
+      el.addEventListener('change', handler);
     });
 
     renderCatalogUI();
@@ -1093,7 +1144,9 @@
       billTo: document.getElementById('billTo').value,
       billAddr: document.getElementById('billAddr').value,
       billNo: document.getElementById('billNo').value,
+      billDate: document.getElementById('billDate').value,
       prevDues: document.getElementById('prevDues').value,
+      prevDuesDate: document.getElementById('prevDuesDate').value,
       editingBillId,
       rows: draftRows.map(r => ({ name: r.name, qty: r.qty, price: r.price }))
     });
@@ -1395,7 +1448,9 @@
         document.getElementById('billTo').value = '';
         document.getElementById('billAddr').value = '';
         document.getElementById('billNo').value = nextBillNo();
+        document.getElementById('billDate').value = todayISO();
         document.getElementById('prevDues').value = '';
+        document.getElementById('prevDuesDate').value = '';
         draftRows = [{ id: rowSeq++, name: '', qty: '1', price: '' }];
         renderRows();
         updateLiveTotals();
@@ -1438,9 +1493,12 @@
     const billTo = document.getElementById('billTo').value.trim();
     const billAddr = document.getElementById('billAddr').value.trim();
     const billNo = document.getElementById('billNo').value.trim() || nextBillNo();
+    const billDate = document.getElementById('billDate').value || todayISO();
     const previousDues = getPrevDues();
+    const previousDuesDate = previousDues > 0 ? (document.getElementById('prevDuesDate').value || '') : '';
     const netPayable = s.grandTotal + previousDues;
     document.getElementById('billNo').value = billNo;
+    document.getElementById('billDate').value = billDate;
 
     const billRecord = {
       id: editingBillId || ('b_' + Date.now()),
@@ -1448,11 +1506,13 @@
       billTo,
       billAddr,
       billNo,
+      billDate,
       items: s.items,
       totalItems: s.validItems,
       totalQty: s.totalQty,
       grandTotal: s.grandTotal,
       previousDues,
+      previousDuesDate,
       netPayable
     };
 
@@ -1485,6 +1545,9 @@
     document.getElementById('outBillTo').textContent = bill.billTo || '';
     document.getElementById('outBillAddr').textContent = bill.billAddr || '';
     document.getElementById('outBillNo').textContent = bill.billNo || '';
+    const billDateStr = getBillDateDisplay(bill);
+    document.getElementById('outBillDate').textContent = billDateStr;
+    document.getElementById('outBillDateWrap').style.display = billDateStr ? '' : 'none';
 
     const tbody = document.getElementById('outBillRows');
     const itemRowsHtml = bill.items.map((it, idx) => `
@@ -1499,6 +1562,7 @@
     const prevDues = Number(bill.previousDues) || 0;
     const netPayable = bill.grandTotal + prevDues;
     const summaryLabel = prevDues > 0 ? 'Current Total' : 'Grand Total';
+    const duesLabel = getPrevDuesLabel(bill);
 
     let summaryHtml = `
       <tr class="bill-summary-spacer"><td colspan="4"></td></tr>
@@ -1511,7 +1575,7 @@
     if (prevDues > 0) {
       summaryHtml += `
         <tr class="bill-dues-row">
-          <td colspan="3" style="text-align:right;">Previous Dues</td>
+          <td colspan="3" style="text-align:right;">${escHtml(duesLabel)}</td>
           <td class="col-amt">${formatIN(prevDues)}</td>
         </tr>
         <tr class="bill-payable-row">
@@ -1528,7 +1592,9 @@
     document.getElementById('billTo').value = '';
     document.getElementById('billAddr').value = '';
     document.getElementById('billNo').value = nextBillNo();
+    document.getElementById('billDate').value = todayISO();
     document.getElementById('prevDues').value = '';
+    document.getElementById('prevDuesDate').value = '';
     draftRows = [{ id: rowSeq++, name: '', qty: '1', price: '' }];
     renderRows();
     updateLiveTotals();
@@ -1545,25 +1611,26 @@
       !q ||
       (h.billTo || '').toLowerCase().includes(q) ||
       (h.billNo || '').toLowerCase().includes(q) ||
-      (h.billAddr || '').toLowerCase().includes(q)
+      (h.billAddr || '').toLowerCase().includes(q) ||
+      getBillDateDisplay(h).toLowerCase().includes(q) ||
+      formatDateIN(h.previousDuesDate).toLowerCase().includes(q)
     );
     if (filtered.length === 0) {
       list.innerHTML = `<div class="empty-box">${history.length === 0 ? 'No saved bills yet. Generate your first bill and it will appear here automatically.' : 'No matching bills found.'}</div>`;
       return;
     }
     list.innerHTML = filtered.map(h => {
-      const dt = new Date(h.createdAt).toLocaleString('en-IN', {
-        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-      });
+      const dt = getBillDateDisplay(h) || new Date(h.createdAt).toLocaleDateString('en-IN');
       const prevDues = Number(h.previousDues) || 0;
+      const prevDuesDt = (prevDues > 0 && h.previousDuesDate) ? ` (${formatDateIN(h.previousDuesDate)})` : '';
       const netPayable = (h.netPayable !== undefined) ? Number(h.netPayable) : (Number(h.grandTotal) + prevDues);
-      const duesSub = prevDues > 0 ? ` • Prev. Dues: \u20B9${formatIN(prevDues)}` : '';
+      const duesSub = prevDues > 0 ? ` &bull; Prev. Dues: \u20B9${formatIN(prevDues)}${prevDuesDt}` : '';
       return `
         <div class="history-item" style="flex-direction:column; align-items:stretch;">
           <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
             <div class="history-meta">
-              <div class="history-name">Bill #${escHtml(h.billNo)} — ${escHtml(h.billTo || 'Customer')}</div>
-              <div class="history-sub">${dt} • ${h.totalItems} items (Qty ${formatQty(h.totalQty)})${duesSub}${h.billAddr ? ' • ' + escHtml(h.billAddr) : ''}</div>
+              <div class="history-name">Bill #${escHtml(h.billNo)} &mdash; ${escHtml(h.billTo || 'Customer')}</div>
+              <div class="history-sub">${dt} &bull; ${h.totalItems} items (Qty ${formatQty(h.totalQty)})${duesSub}${h.billAddr ? ' &bull; ' + escHtml(h.billAddr) : ''}</div>
             </div>
             <div class="history-amt">\u20B9${formatIN(netPayable)}</div>
           </div>
@@ -1593,7 +1660,9 @@
     document.getElementById('billTo').value = bill.billTo || '';
     document.getElementById('billAddr').value = bill.billAddr || '';
     document.getElementById('billNo').value = bill.billNo || '';
+    document.getElementById('billDate').value = getBillDateISO(bill) || todayISO();
     document.getElementById('prevDues').value = (Number(bill.previousDues) > 0) ? String(bill.previousDues) : '';
+    document.getElementById('prevDuesDate').value = (Number(bill.previousDues) > 0 && bill.previousDuesDate) ? bill.previousDuesDate : '';
     draftRows = bill.items.map(it => ({
       id: rowSeq++,
       name: it.name,
@@ -1614,7 +1683,9 @@
     document.getElementById('billTo').value = bill.billTo || '';
     document.getElementById('billAddr').value = bill.billAddr || '';
     document.getElementById('billNo').value = nextBillNo();
+    document.getElementById('billDate').value = todayISO();
     document.getElementById('prevDues').value = '';
+    document.getElementById('prevDuesDate').value = '';
     draftRows = bill.items.map(it => ({
       id: rowSeq++,
       name: it.name,
@@ -1695,7 +1766,9 @@
   // Text summary / WhatsApp
   function buildBillText(bill) {
     const lines = [];
+    const billDateStr = getBillDateDisplay(bill);
     lines.push(`Bill No.: ${bill.billNo || '-'}`);
+    if (billDateStr) lines.push(`Date: ${billDateStr}`);
     if (bill.billTo) lines.push(`Bill To: ${bill.billTo}`);
     if (bill.billAddr) lines.push(`Address / Phone: ${bill.billAddr}`);
     lines.push('');
@@ -1708,7 +1781,7 @@
     lines.push(`Total Items: ${bill.totalItems} (Total Qty: ${formatQty(bill.totalQty)})`);
     if (prevDues > 0) {
       lines.push(`Current Total: ₹${formatIN(bill.grandTotal)}`);
-      lines.push(`Previous Dues: ₹${formatIN(prevDues)}`);
+      lines.push(`${getPrevDuesLabel(bill)}: ₹${formatIN(prevDues)}`);
       lines.push(`Total Payable: ₹${formatIN(netPayable)}`);
     } else {
       lines.push(`Grand Total: ₹${formatIN(bill.grandTotal)}`);
@@ -1773,6 +1846,7 @@
     const netPayable = bill.grandTotal + prevDues;
     const sumLeftText = `Total Items: ${bill.totalItems} (Total Qty: ${formatQty(bill.totalQty)})`;
     const sumMidText = prevDues > 0 ? 'Current Total' : 'Grand Total';
+    const duesLabelText = getPrevDuesLabel(bill);
     const sumAmtText = formatIN(bill.grandTotal);
     const duesAmtText = formatIN(prevDues);
     const payableAmtText = formatIN(netPayable);
@@ -1785,27 +1859,35 @@
       prevDues > 0 ? mctx.measureText(duesAmtText).width : 0,
       prevDues > 0 ? mctx.measureText(payableAmtText).width : 0
     ) + 28;
+    const wDuesLabel = prevDues > 0 ? (mctx.measureText(duesLabelText).width + 26) : 0;
 
     if (wSno + wName < wSumLeft) {
       wName += (wSumLeft - (wSno + wName));
     }
     wQty = Math.max(wQty, wSumMid);
     wAmt = Math.max(wAmt, wSumAmt);
+    if (prevDues > 0 && (wSno + wName + wQty) < wDuesLabel) {
+      wName += (wDuesLabel - (wSno + wName + wQty));
+    }
 
-    // Ensure enough room for header line
+    // Ensure enough room for header lines (including right-side Date)
     mctx.font = fontBold;
     const l1Label = 'Bill To: ';
     const l2Label = 'Address / Phone: ';
     const billNoLabel = 'Bill No.: ';
     const billNoText = bill.billNo || '';
+    const dateLabel = 'Date: ';
+    const dateText = getBillDateDisplay(bill);
     const line1W = mctx.measureText(l1Label).width + (() => { mctx.font = fontReg; return mctx.measureText(bill.billTo || '').width; })();
     mctx.font = fontBold;
     const line2W = mctx.measureText(l2Label).width + (() => { mctx.font = fontReg; return mctx.measureText(bill.billAddr || '').width; })();
     mctx.font = fontBold;
     const bnW = mctx.measureText(billNoLabel).width + Math.max(66, (() => { mctx.font = fontReg; return mctx.measureText(billNoText).width + 16; })());
+    mctx.font = fontBold;
+    const dateW = dateText ? (mctx.measureText(dateLabel).width + (() => { mctx.font = fontReg; return mctx.measureText(dateText).width; })()) : 0;
 
     let tableW = Math.ceil(wSno + wName + wQty + wAmt);
-    const minHeaderW = Math.ceil(Math.max(line1W + bnW + 28, line2W + 10));
+    const minHeaderW = Math.ceil(Math.max(line1W + bnW + 28, line2W + (dateText ? dateW + 28 : 10)));
     if (tableW < minHeaderW) {
       wName += (minHeaderW - tableW);
       tableW = Math.ceil(wSno + wName + wQty + wAmt);
@@ -1869,6 +1951,16 @@
       ctx.font = fontReg;
       ctx.textAlign = 'center';
       ctx.fillText(billNoText, lineStartX + lineW / 2, y1);
+    }
+
+    // Right-aligned Bill Date below Bill No.
+    if (dateText) {
+      ctx.font = fontReg;
+      ctx.textAlign = 'right';
+      ctx.fillText(dateText, rightX, y2);
+      const dtTextW = ctx.measureText(dateText).width;
+      ctx.font = fontBold;
+      ctx.fillText(dateLabel, rightX - dtTextW, y2);
     }
 
     // Table coordinates
@@ -1959,7 +2051,7 @@
       ctx.fillStyle = '#262e29';
       ctx.font = `600 14px ${fontFamily}`;
       ctx.textAlign = 'right';
-      ctx.fillText('Previous Dues', x3 - 12, dy + dh / 2);
+      ctx.fillText(duesLabelText, x3 - 12, dy + dh / 2);
       ctx.fillText(duesAmtText, x4 - 12, dy + dh / 2);
 
       // Total Payable row
